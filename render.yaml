@@ -1,0 +1,16 @@
+services:
+  - type: web
+    name: auto-shop-demo
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: node server.js
+    envVars:
+      - key: SIMULATE_SMS
+        value: "true"
+      - key: SHOP_NAME
+        value: "Quick Fix Auto Shop"
+      - key: SHOP_PHONE
+        value: "(555) 000-0000"
+      - key: SHOP_GOOGLE_REVIEW_LINK
+        value: "https://g.page/r/PLACEHOLDER/review"

@@ -1,5 +1,7 @@
 # Auto Shop AI Suite — Demo
 
+[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/Hawkaloogie/ai-shop-automation-demo)
+
 A self-contained demo of three AI-driven customer touchpoints for a small
 auto repair shop:
 
