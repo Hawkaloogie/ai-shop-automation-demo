@@ -1,0 +1,16 @@
+# Dependencies
+node_modules/
+
+# Secrets — keep .env.example tracked, never the real .env
+.env
+.env.local
+*.local
+
+# OS cruft
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Logs
+*.log
+npm-debug.log*

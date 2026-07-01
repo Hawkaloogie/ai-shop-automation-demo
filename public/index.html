@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Auto Shop AI Demo</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #0f0f0f; color: #f0f0f0; min-height: 100vh; }
+
+    header { background: #1a1a1a; border-bottom: 2px solid #e63946; padding: 20px 32px; display: flex; align-items: center; gap: 16px; }
+    header h1 { font-size: 1.4rem; font-weight: 700; color: #fff; }
+    header span { font-size: 0.85rem; color: #888; }
+    .badge { background: #e63946; color: white; font-size: 0.7rem; font-weight: 700; padding: 3px 8px; border-radius: 4px; text-transform: uppercase; letter-spacing: 0.05em; }
+
+    .tabs { display: flex; background: #1a1a1a; border-bottom: 1px solid #2a2a2a; padding: 0 32px; }
+    .tab { padding: 14px 24px; cursor: pointer; font-size: 0.9rem; color: #888; border-bottom: 2px solid transparent; transition: all 0.2s; }
+    .tab.active { color: #e63946; border-bottom-color: #e63946; }
+    .tab:hover { color: #fff; }
+
+    .panel { display: none; padding: 40px 32px; max-width: 680px; }
+    .panel.active { display: block; }
+
+    h2 { font-size: 1.1rem; font-weight: 600; margin-bottom: 6px; }
+    .subtitle { font-size: 0.85rem; color: #666; margin-bottom: 28px; }
+
+    .form-group { margin-bottom: 20px; }
+    label { display: block; font-size: 0.8rem; font-weight: 600; color: #aaa; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 8px; }
+    input, select, textarea {
+      width: 100%; padding: 12px 16px; background: #1e1e1e; border: 1px solid #2e2e2e;
+      border-radius: 8px; color: #f0f0f0; font-size: 0.95rem; outline: none;
+      transition: border-color 0.2s;
+    }
+    input:focus, select:focus, textarea:focus { border-color: #e63946; }
+    textarea { resize: vertical; min-height: 80px; }
+
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+
+    button {
+      width: 100%; padding: 14px; background: #e63946; color: white; border: none;
+      border-radius: 8px; font-size: 1rem; font-weight: 700; cursor: pointer;
+      transition: background 0.2s; margin-top: 8px;
+    }
+    button:hover { background: #c1121f; }
+    button:disabled { background: #444; cursor: not-allowed; }
+
+    .preview-box {
+      margin-top: 24px; background: #1a1a1a; border: 1px solid #2a2a2a;
+      border-radius: 12px; overflow: hidden;
+    }
+    .preview-header { padding: 12px 16px; background: #222; font-size: 0.75rem; color: #666; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; }
+    .preview-body { padding: 20px; }
+    .sms-bubble {
+      background: #2a7fff; color: white; padding: 12px 16px; border-radius: 18px 18px 4px 18px;
+      font-size: 0.9rem; line-height: 1.5; display: inline-block; max-width: 85%;
+    }
+    .status { padding: 12px 16px; border-radius: 8px; font-size: 0.9rem; margin-top: 16px; display: none; }
+    .status.success { background: #1a3a1a; border: 1px solid #2d6a2d; color: #5cb85c; display: block; }
+    .status.error { background: #3a1a1a; border: 1px solid #6a2d2d; color: #e63946; display: block; }
+
+    /* Lead capture chat */
+    .chat-container { background: #1a1a1a; border: 1px solid #2a2a2a; border-radius: 12px; overflow: hidden; }
+    .chat-header { background: #e63946; padding: 16px 20px; }
+    .chat-header h3 { font-size: 1rem; font-weight: 700; }
+    .chat-header p { font-size: 0.8rem; opacity: 0.85; margin-top: 2px; }
+    .chat-messages { padding: 20px; min-height: 200px; display: flex; flex-direction: column; gap: 12px; }
+    .msg { padding: 10px 14px; border-radius: 12px; font-size: 0.9rem; line-height: 1.4; max-width: 80%; }
+    .msg.bot { background: #2a2a2a; color: #f0f0f0; align-self: flex-start; border-radius: 4px 12px 12px 12px; }
+    .msg.user { background: #e63946; color: white; align-self: flex-end; border-radius: 12px 4px 12px 12px; }
+    .chat-input-area { padding: 16px; border-top: 1px solid #2a2a2a; display: flex; gap: 10px; }
+    .chat-input-area input { margin: 0; flex: 1; }
+    .chat-input-area button { width: auto; padding: 12px 20px; margin: 0; }
+
+    .leads-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+    .leads-table th { text-align: left; padding: 10px 12px; background: #1e1e1e; color: #888; font-weight: 600; text-transform: uppercase; font-size: 0.75rem; letter-spacing: 0.05em; }
+    .leads-table td { padding: 12px; border-bottom: 1px solid #1e1e1e; }
+    .empty-leads { color: #555; font-size: 0.9rem; padding: 20px 0; }
+  </style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>🔧 Auto Shop AI Suite <span class="badge">Live Demo</span> <span class="badge" id="sim-badge" style="display:none; background:#444;">Simulated — no real SMS sent</span></h1>
+    <span>Powered by AI automation — built for your shop</span>
+  </div>
+</header>
+
+<div class="tabs">
+  <div class="tab active" onclick="switchTab('review')">Review Requests</div>
+  <div class="tab" onclick="switchTab('reminder')">Appointment Reminders</div>
+  <div class="tab" onclick="switchTab('afterhours')">After-Hours Bot</div>
+  <div class="tab" onclick="switchTab('leads')">Captured Leads</div>
+</div>
+
+<!-- TAB 1: Review Requests -->
+<div id="tab-review" class="panel active">
+  <h2>Automated Review Request</h2>
+  <p class="subtitle">Sends a personalized Google review link to any customer — instantly, after every job.</p>
+  <div class="form-group">
+    <label>Customer Name</label>
+    <input type="text" id="r-name" placeholder="e.g. Mike Rodriguez" />
+  </div>
+  <div class="form-group">
+    <label>Customer Phone</label>
+    <input type="tel" id="r-phone" placeholder="+1 (555) 555-0100" />
+  </div>
+  <div id="r-preview" class="preview-box" style="display:none;">
+    <div class="preview-header">📱 SMS Preview</div>
+    <div class="preview-body"><div class="sms-bubble" id="r-preview-text"></div></div>
+  </div>
+  <button onclick="sendReview()">Send Review Request →</button>
+  <div id="r-status" class="status"></div>
+</div>
+
+<!-- TAB 2: Appointment Reminders -->
+<div id="tab-reminder" class="panel">
+  <h2>Appointment Reminder</h2>
+  <p class="subtitle">Auto-sends a reminder the day before — no more no-shows, no more phone tag.</p>
+  <div class="row">
+    <div class="form-group">
+      <label>Customer Name</label>
+      <input type="text" id="a-name" placeholder="e.g. Sarah Chen" />
+    </div>
+    <div class="form-group">
+      <label>Phone</label>
+      <input type="tel" id="a-phone" placeholder="+1 (555) 555-0200" />
+    </div>
+  </div>
+  <div class="row">
+    <div class="form-group">
+      <label>Appointment Date</label>
+      <input type="text" id="a-date" placeholder="e.g. Monday June 23" />
+    </div>
+    <div class="form-group">
+      <label>Time</label>
+      <input type="text" id="a-time" placeholder="e.g. 9:00 AM" />
+    </div>
+  </div>
+  <div class="form-group">
+    <label>Service</label>
+    <input type="text" id="a-service" placeholder="e.g. oil change + tire rotation" />
+  </div>
+  <div id="a-preview" class="preview-box" style="display:none;">
+    <div class="preview-header">📱 SMS Preview</div>
+    <div class="preview-body"><div class="sms-bubble" id="a-preview-text"></div></div>
+  </div>
+  <button onclick="sendReminder()">Send Reminder →</button>
+  <div id="a-status" class="status"></div>
+</div>
+
+<!-- TAB 3: After-Hours Bot -->
+<div id="tab-afterhours" class="panel">
+  <h2>After-Hours Lead Capture</h2>
+  <p class="subtitle">Your shop is closed. This bot catches every customer who'd otherwise give up and call a competitor.</p>
+  <div class="chat-container">
+    <div class="chat-header">
+      <h3 id="chat-shop-name">Quick Fix Auto Shop</h3>
+      <p>🟢 AI Assistant — We're closed but we've got you</p>
+    </div>
+    <div class="chat-messages" id="chat-messages">
+      <div class="msg bot">Hey! We're closed right now but I can get you on our list for tomorrow. What's your name?</div>
+    </div>
+    <div class="chat-input-area">
+      <input type="text" id="chat-input" placeholder="Type here..." onkeydown="if(event.key==='Enter') chatSend()" />
+      <button onclick="chatSend()">Send</button>
+    </div>
+  </div>
+</div>
+
+<!-- TAB 4: Captured Leads -->
+<div id="tab-leads" class="panel">
+  <h2>After-Hours Leads</h2>
+  <p class="subtitle">Every customer who messaged after hours — ready for your morning call.</p>
+  <div id="leads-container"><p class="empty-leads">No leads yet. Use the After-Hours Bot tab to capture some.</p></div>
+  <button onclick="refreshLeads()" style="margin-top:16px; background:#2a2a2a;">↻ Refresh Leads</button>
+</div>
+
+<script>
+  function switchTab(name) {
+    document.querySelectorAll('.tab').forEach((t,i) => t.classList.remove('active'));
+    document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+    const tabs = ['review','reminder','afterhours','leads'];
+    document.querySelectorAll('.tab')[tabs.indexOf(name)].classList.add('active');
+    document.getElementById('tab-'+name).classList.add('active');
+    if (name === 'leads') refreshLeads();
+  }
+
+  // Loaded from /api/config so the UI never has to hardcode shop identity or SMS mode.
+  let appConfig = { shopName: 'Quick Fix Auto Shop', simulateSms: true };
+
+  async function loadConfig() {
+    try {
+      const res = await fetch('/api/config');
+      appConfig = await res.json();
+    } catch (e) { /* fall back to defaults above */ }
+    document.getElementById('chat-shop-name').textContent = appConfig.shopName;
+    const badge = document.getElementById('sim-badge');
+    badge.style.display = appConfig.simulateSms ? 'inline-block' : 'none';
+  }
+  loadConfig();
+
+  // Preview as user types
+  document.addEventListener('input', () => {
+    const name = document.getElementById('r-name')?.value;
+    if (name) {
+      const prev = document.getElementById('r-preview');
+      const txt = document.getElementById('r-preview-text');
+      prev.style.display = 'block';
+      txt.textContent = `Hi ${name}! Thanks for trusting ${appConfig.shopName} with your vehicle today. If we earned it, we'd love a quick review — it takes 30 seconds: [Google Review Link] 🙏`;
+    }
+  });
+
+  async function sendReview() {
+    const name = document.getElementById('r-name').value.trim();
+    const phone = document.getElementById('r-phone').value.trim();
+    const status = document.getElementById('r-status');
+    if (!name || !phone) { showStatus(status, 'error', 'Enter a name and phone number.'); return; }
+    const btn = event.target; btn.disabled = true; btn.textContent = 'Sending...';
+    try {
+      const res = await fetch('/api/send-review', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({customerName: name, phone}) });
+      const data = await res.json();
+      if (data.success) {
+        const tag = data.simulated ? '✓ Simulated (no real SMS sent) — ' : '✓ Sent ';
+        showStatus(status, 'success', `${tag}to ${phone}. Message: "${data.preview}"`);
+      }
+      else showStatus(status, 'error', `Error: ${data.error}`);
+    } catch(e) { showStatus(status, 'error', 'Server error — is the server running?'); }
+    btn.disabled = false; btn.textContent = 'Send Review Request →';
+  }
+
+  async function sendReminder() {
+    const name = document.getElementById('a-name').value.trim();
+    const phone = document.getElementById('a-phone').value.trim();
+    const date = document.getElementById('a-date').value.trim();
+    const time = document.getElementById('a-time').value.trim();
+    const service = document.getElementById('a-service').value.trim();
+    const status = document.getElementById('a-status');
+    if (!name || !phone || !date || !time) { showStatus(status, 'error', 'Fill in all required fields.'); return; }
+    const btn = event.target; btn.disabled = true; btn.textContent = 'Sending...';
+    try {
+      const res = await fetch('/api/send-reminder', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({customerName: name, phone, date, time, service}) });
+      const data = await res.json();
+      if (data.success) {
+        const tag = data.simulated ? '✓ Simulated (no real SMS sent) — reminder' : '✓ Reminder sent';
+        showStatus(status, 'success', `${tag} to ${phone}.`);
+      }
+      else showStatus(status, 'error', `Error: ${data.error}`);
+    } catch(e) { showStatus(status, 'error', 'Server error — is the server running?'); }
+    btn.disabled = false; btn.textContent = 'Send Reminder →';
+  }
+
+  function showStatus(el, type, msg) {
+    el.className = 'status ' + type;
+    el.textContent = msg;
+  }
+
+  // Chat bot state machine
+  const chatSteps = [
+    { key: 'name', question: "Hey! We're closed right now but I can get you on our list for tomorrow. What's your name?" },
+    { key: 'phone', question: (lead) => `Nice to meet you ${lead.name}! What's the best number to reach you?` },
+    { key: 'car', question: "What's the year and make of your vehicle?" },
+    { key: 'issue', question: "What's going on with it?" },
+    { key: 'done', question: (lead) => `Got it ${lead.name}! We open at 8 AM and will call you at ${lead.phone}. You're first on our list. 👍` }
+  ];
+
+  let chatStep = 1;
+  let chatLead = {};
+
+  async function chatSend() {
+    const input = document.getElementById('chat-input');
+    const val = input.value.trim();
+    if (!val) return;
+    input.value = '';
+    addMsg(val, 'user');
+
+    if (chatStep === 1) chatLead.name = val;
+    else if (chatStep === 2) chatLead.phone = val;
+    else if (chatStep === 3) chatLead.car = val;
+    else if (chatStep === 4) {
+      chatLead.issue = val;
+      // Submit lead
+      await fetch('/api/lead', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({name: chatLead.name, phone: chatLead.phone, carMake: chatLead.car, issue: chatLead.issue}) });
+    }
+
+    if (chatStep < chatSteps.length) {
+      const next = chatSteps[chatStep];
+      const q = typeof next.question === 'function' ? next.question(chatLead) : next.question;
+      setTimeout(() => addMsg(q, 'bot'), 600);
+      chatStep++;
+    }
+  }
+
+  function addMsg(text, type) {
+    const msgs = document.getElementById('chat-messages');
+    const div = document.createElement('div');
+    div.className = 'msg ' + type;
+    div.textContent = text;
+    msgs.appendChild(div);
+    msgs.scrollTop = msgs.scrollHeight;
+  }
+
+  async function refreshLeads() {
+    const container = document.getElementById('leads-container');
+    try {
+      const res = await fetch('/api/leads');
+      const leads = await res.json();
+      if (!leads.length) { container.innerHTML = '<p class="empty-leads">No leads yet. Use the After-Hours Bot tab to capture some.</p>'; return; }
+
+      // Built via DOM construction (not innerHTML) so lead fields from the public
+      // /api/lead endpoint can never be interpreted as HTML/script.
+      const table = document.createElement('table');
+      table.className = 'leads-table';
+      const thead = document.createElement('thead');
+      const headRow = document.createElement('tr');
+      ['Name', 'Phone', 'Vehicle', 'Issue', 'Time'].forEach(text => {
+        const th = document.createElement('th');
+        th.textContent = text;
+        headRow.appendChild(th);
+      });
+      thead.appendChild(headRow);
+      table.appendChild(thead);
+
+      const tbody = document.createElement('tbody');
+      leads.forEach(l => {
+        const row = document.createElement('tr');
+        [l.name || '-', l.phone || '-', l.carMake || '-', l.issue || '-', new Date(l.timestamp).toLocaleTimeString()].forEach(value => {
+          const td = document.createElement('td');
+          td.textContent = value;
+          row.appendChild(td);
+        });
+        tbody.appendChild(row);
+      });
+      table.appendChild(tbody);
+
+      container.innerHTML = '';
+      container.appendChild(table);
+    } catch(e) { container.innerHTML = '<p class="empty-leads">Could not load leads — is the server running?</p>'; }
+  }
+</script>
+</body>
+</html>
