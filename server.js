@@ -3,11 +3,13 @@ const express = require('express');
 const twilio = require('twilio');
 const cors = require('cors');
 const path = require('path');
+const pantryRouter = require('./routes/pantry');
 
 const app = express();
 app.use(cors());
-app.use(express.json());
+app.use(express.json({ limit: '10mb' })); // higher limit: pantry photo scans post base64 images
 app.use(express.static(path.join(__dirname, 'public')));
+app.use('/api/pantry', pantryRouter);
 
 // Simulation is the default whenever real Twilio creds are missing, so the
 // demo runs standalone with zero external accounts. Set SIMULATE_SMS=false
@@ -98,7 +100,7 @@ app.get('/api/leads', (req, res) => {
 
 // Lets the frontend know whether SMS sends are simulated, so it can label them honestly.
 app.get('/api/config', (req, res) => {
-  res.json({ shopName: SHOP_NAME, simulateSms: SIMULATE_SMS });
+  res.json({ shopName: SHOP_NAME, simulateSms: SIMULATE_SMS, pantryVisionSimulated: !process.env.OPENAI_API_KEY });
 });
 
 const PORT = process.env.PORT || 3000;
