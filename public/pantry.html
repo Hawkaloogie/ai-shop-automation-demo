@@ -1,0 +1,597 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PantryChef AI</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #0f0f0f; color: #f0f0f0; min-height: 100vh; }
+
+  header { background: #1a1a1a; border-bottom: 2px solid #4caf50; padding: 20px 32px; display: flex; align-items: center; gap: 16px; flex-wrap: wrap; justify-content: space-between; }
+  header h1 { font-size: 1.4rem; font-weight: 700; color: #fff; }
+  header span.tagline { font-size: 0.85rem; color: #888; }
+  .badge { background: #4caf50; color: #0f0f0f; font-size: 0.7rem; font-weight: 700; padding: 3px 8px; border-radius: 4px; text-transform: uppercase; letter-spacing: 0.05em; }
+  .badge.sim { background: #444; color: #ccc; }
+  header a.home-link { font-size: 0.8rem; color: #4caf50; text-decoration: none; }
+  header a.home-link:hover { text-decoration: underline; }
+
+  .tabs { display: flex; background: #1a1a1a; border-bottom: 1px solid #2a2a2a; padding: 0 32px; overflow-x: auto; }
+  .tab { padding: 14px 22px; cursor: pointer; font-size: 0.88rem; color: #888; border-bottom: 2px solid transparent; transition: all 0.2s; white-space: nowrap; }
+  .tab.active { color: #4caf50; border-bottom-color: #4caf50; }
+  .tab:hover { color: #fff; }
+
+  .panel { display: none; padding: 32px; max-width: 900px; }
+  .panel.active { display: block; }
+
+  h2 { font-size: 1.1rem; font-weight: 600; margin-bottom: 6px; }
+  .subtitle { font-size: 0.85rem; color: #666; margin-bottom: 24px; }
+
+  .form-group { margin-bottom: 18px; }
+  label { display: block; font-size: 0.78rem; font-weight: 600; color: #aaa; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 8px; }
+  input, select, textarea {
+    width: 100%; padding: 11px 14px; background: #1e1e1e; border: 1px solid #2e2e2e;
+    border-radius: 8px; color: #f0f0f0; font-size: 0.92rem; outline: none;
+    transition: border-color 0.2s;
+  }
+  input:focus, select:focus, textarea:focus { border-color: #4caf50; }
+  input[type=range] { padding: 0; accent-color: #4caf50; }
+
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .row3 { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 10px; }
+  .row-auto { display: flex; gap: 10px; align-items: flex-end; }
+
+  button {
+    padding: 12px 20px; background: #4caf50; color: #0f0f0f; border: none;
+    border-radius: 8px; font-size: 0.92rem; font-weight: 700; cursor: pointer;
+    transition: background 0.2s;
+  }
+  button:hover { background: #66bb6a; }
+  button:disabled { background: #444; color: #888; cursor: not-allowed; }
+  button.secondary { background: #2a2a2a; color: #f0f0f0; }
+  button.secondary:hover { background: #3a3a3a; }
+  button.danger { background: #e63946; color: #fff; padding: 6px 10px; font-size: 0.75rem; }
+  button.small { padding: 6px 12px; font-size: 0.78rem; }
+  button.full { width: 100%; margin-top: 6px; }
+
+  .card { background: #1a1a1a; border: 1px solid #2a2a2a; border-radius: 12px; padding: 18px; margin-bottom: 14px; }
+  .card-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+
+  .pill { display: inline-block; font-size: 0.7rem; font-weight: 700; padding: 3px 9px; border-radius: 999px; text-transform: uppercase; letter-spacing: 0.03em; }
+  .pill.verified { background: #1a3a1a; color: #5cb85c; }
+  .pill.review { background: #3a2f1a; color: #e0a83a; }
+  .pill.manual { background: #1a2a3a; color: #5cadff; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+  th { text-align: left; padding: 10px 12px; background: #1e1e1e; color: #888; font-weight: 600; text-transform: uppercase; font-size: 0.72rem; letter-spacing: 0.05em; }
+  td { padding: 10px 12px; border-bottom: 1px solid #1e1e1e; vertical-align: middle; }
+  .empty { color: #555; font-size: 0.9rem; padding: 20px 0; }
+
+  .status { padding: 12px 16px; border-radius: 8px; font-size: 0.88rem; margin-top: 14px; display: none; }
+  .status.success { background: #1a3a1a; border: 1px solid #2d6a2d; color: #5cb85c; display: block; }
+  .status.error { background: #3a1a1a; border: 1px solid #6a2d2d; color: #e63946; display: block; }
+  .status.info { background: #1a2a3a; border: 1px solid #2d4a6a; color: #5cadff; display: block; }
+
+  .recipe-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; }
+  .recipe-card { background: #1a1a1a; border: 1px solid #2a2a2a; border-radius: 12px; padding: 16px; cursor: pointer; transition: border-color 0.2s; }
+  .recipe-card:hover { border-color: #4caf50; }
+  .recipe-card.selected { border-color: #4caf50; background: #16261a; }
+  .recipe-title { font-size: 0.98rem; font-weight: 700; margin-bottom: 4px; }
+  .recipe-meta { font-size: 0.78rem; color: #888; margin-bottom: 8px; }
+  .stars { color: #f5c542; font-size: 0.85rem; }
+  .tag { display: inline-block; background: #2a2a2a; color: #aaa; font-size: 0.68rem; padding: 2px 7px; border-radius: 6px; margin: 2px 4px 0 0; }
+
+  .diff-item { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid #1e1e1e; gap: 12px; }
+  .diff-item:last-child { border-bottom: none; }
+  .diff-name { font-weight: 600; font-size: 0.9rem; text-transform: capitalize; }
+  .diff-note { font-size: 0.78rem; color: #888; margin-top: 2px; }
+  .check-circle { width: 20px; height: 20px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 0.8rem; flex-shrink: 0; }
+  .check-circle.have { background: #1a3a1a; color: #5cb85c; }
+  .check-circle.missing { background: #3a1a1a; color: #e63946; }
+
+  .store-row { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid #1e1e1e; }
+  .store-row:last-child { border-bottom: none; }
+  .best-store { border: 1px solid #4caf50 !important; background: #16261a; }
+
+  .diet-bar { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; background: #1a1a1a; border: 1px solid #2a2a2a; border-radius: 10px; padding: 12px 16px; margin-bottom: 24px; }
+  .diet-bar label { margin: 0; }
+  .diet-bar select { width: auto; min-width: 200px; }
+
+  .helper { font-size: 0.8rem; color: #666; margin-top: 6px; }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>🥫 PantryChef AI <span class="badge">Demo</span> <span class="badge sim" id="sim-badge" style="display:none;">Simulated vision — no OpenAI key set</span></h1>
+    <span class="tagline">Photo → pantry → recipe → shopping list → cheapest nearby store</span>
+  </div>
+  <a class="home-link" href="/index.html">← Auto Shop AI Suite</a>
+</header>
+
+<div class="diet-bar">
+  <div>
+    <label>Dietary Preference (hard-coded rule)</label>
+    <select id="diet-select" onchange="onDietChange()"></select>
+  </div>
+  <div class="helper">Applied as a filter whenever recipes are searched.</div>
+</div>
+
+<div class="tabs">
+  <div class="tab active" onclick="switchTab('scan')">1. Scan Pantry</div>
+  <div class="tab" onclick="switchTab('pantry')">2. My Pantry</div>
+  <div class="tab" onclick="switchTab('recipes')">3. Find Recipes</div>
+  <div class="tab" onclick="switchTab('shopping')">4. Shopping List</div>
+  <div class="tab" onclick="switchTab('stores')">5. Nearby Stores &amp; Prices</div>
+</div>
+
+<!-- TAB 1: Scan Pantry -->
+<div id="tab-scan" class="panel active">
+  <h2>Scan Your Pantry / Fridge</h2>
+  <p class="subtitle">Upload a photo. The AI runs three independent passes over it and only keeps an item once at least 2 of 3 passes agree — that's the "triple verification."</p>
+
+  <div class="form-group">
+    <label>Photo</label>
+    <input type="file" id="scan-file" accept="image/*" capture="environment" onchange="onFileChosen()" />
+  </div>
+  <img id="scan-preview" style="display:none; max-width:100%; max-height:260px; border-radius:10px; margin-bottom:14px;" />
+  <button class="full" id="scan-btn" onclick="scanPhoto()" disabled>Scan Photo (Triple-Verify) →</button>
+  <div id="scan-status" class="status"></div>
+
+  <div id="scan-results" style="margin-top:24px; display:none;">
+    <h2 style="font-size:0.95rem;">✅ Verified &amp; Added to Pantry</h2>
+    <div id="scan-added" class="card"></div>
+    <h2 style="font-size:0.95rem; margin-top:20px;">⚠️ Needs Review (only 1 of 3 passes detected it)</h2>
+    <div id="scan-review" class="card"></div>
+  </div>
+
+  <h2 style="font-size:0.95rem; margin-top:28px;">Or Add an Item Manually</h2>
+  <div class="row3" style="margin-top:10px;">
+    <input type="text" id="manual-name" placeholder="Item name (e.g. eggs)" />
+    <input type="number" id="manual-qty" placeholder="Qty" value="1" min="0" step="any" />
+    <input type="text" id="manual-unit" placeholder="Unit (each, cup...)" />
+  </div>
+  <button class="full secondary" onclick="addManualItem()">+ Add to Pantry</button>
+</div>
+
+<!-- TAB 2: My Pantry -->
+<div id="tab-pantry" class="panel">
+  <h2>My Pantry</h2>
+  <p class="subtitle">Everything currently on hand — from photo scans and manual entries.</p>
+  <div id="pantry-list"><p class="empty">Nothing in your pantry yet. Scan a photo or add an item.</p></div>
+  <button class="secondary" style="margin-top:14px;" onclick="loadPantry()">↻ Refresh</button>
+</div>
+
+<!-- TAB 3: Recipes -->
+<div id="tab-recipes" class="panel">
+  <h2>Find Recipes</h2>
+  <p class="subtitle">Searched against your dietary preference, sorted by rating (highest first).</p>
+  <button onclick="searchRecipes()">Search Recipes →</button>
+  <div id="recipes-status" class="status"></div>
+  <div id="recipe-grid" class="recipe-grid" style="margin-top:18px;"></div>
+</div>
+
+<!-- TAB 4: Shopping List -->
+<div id="tab-shopping" class="panel">
+  <h2>Shopping List</h2>
+  <p id="shopping-subtitle" class="subtitle">Pick a recipe from the Recipes tab first.</p>
+
+  <div id="shopping-content" style="display:none;">
+    <h2 style="font-size:0.95rem;">✔ Already Have</h2>
+    <div id="have-list" class="card"></div>
+
+    <h2 style="font-size:0.95rem; margin-top:18px;">🛒 Missing — Needs Buying</h2>
+    <div id="missing-list" class="card"></div>
+
+    <div class="row-auto" style="margin-top:10px;">
+      <div class="form-group" style="flex:1; margin-bottom:0;">
+        <label>Add a custom item</label>
+        <input type="text" id="custom-item-name" placeholder="e.g. paprika" />
+      </div>
+      <button class="secondary" onclick="addCustomShoppingItem()">+ Add</button>
+    </div>
+
+    <button class="full" style="margin-top:20px;" onclick="switchTab('stores')">Go to Nearby Stores →</button>
+  </div>
+</div>
+
+<!-- TAB 5: Stores & Prices -->
+<div id="tab-stores" class="panel">
+  <h2>Nearby Stores &amp; Prices</h2>
+  <p class="subtitle">Search radius tops out at 10 miles. Price comparison is optional — the AI totals cost per store and recommends the cheapest, but you make the final call.</p>
+
+  <div class="row">
+    <div class="form-group">
+      <label>Search Radius: <span id="radius-val">5</span> mi (max 10)</label>
+      <input type="range" id="radius-slider" min="1" max="10" value="5" oninput="document.getElementById('radius-val').textContent=this.value" />
+    </div>
+    <div class="form-group">
+      <button class="full" onclick="useMyLocation()">📍 Use My Location</button>
+    </div>
+  </div>
+  <div class="row" id="manual-location-row">
+    <div class="form-group">
+      <label>Latitude (fallback if location denied)</label>
+      <input type="number" id="manual-lat" placeholder="e.g. 40.7128" step="any" />
+    </div>
+    <div class="form-group">
+      <label>Longitude</label>
+      <input type="number" id="manual-lng" placeholder="e.g. -74.0060" step="any" />
+    </div>
+  </div>
+  <button class="full" onclick="findStores()">Find Nearby Stores →</button>
+  <div id="stores-status" class="status"></div>
+
+  <div id="stores-list" style="margin-top:18px;"></div>
+
+  <div id="price-compare-section" style="display:none; margin-top:24px;">
+    <button class="full secondary" onclick="comparePrices()">💰 Compare Prices for Missing Items (optional)</button>
+    <div id="price-results" style="margin-top:18px;"></div>
+  </div>
+</div>
+
+<script>
+  const TABS = ['scan','pantry','recipes','shopping','stores'];
+  function switchTab(name) {
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.tab')[TABS.indexOf(name)].classList.add('active');
+    document.getElementById('tab-'+name).classList.add('active');
+    if (name === 'pantry') loadPantry();
+  }
+
+  let state = {
+    diet: 'none',
+    selectedRecipe: null,
+    haveItems: [],
+    missingItems: [], // {name, quantity, unit, aiNote, included}
+    nearbyStores: [],
+    selectedStores: [],
+  };
+
+  async function loadConfig() {
+    try {
+      const res = await fetch('/api/config');
+      const cfg = await res.json();
+      document.getElementById('sim-badge').style.display = cfg.pantryVisionSimulated ? 'inline-block' : 'none';
+    } catch (e) {}
+  }
+
+  async function loadDiets() {
+    const res = await fetch('/api/pantry/diets');
+    const diets = await res.json();
+    const sel = document.getElementById('diet-select');
+    sel.innerHTML = '';
+    diets.forEach(d => {
+      const opt = document.createElement('option');
+      opt.value = d.id; opt.textContent = d.label;
+      sel.appendChild(opt);
+    });
+    const saved = localStorage.getItem('pantry-diet');
+    if (saved) { sel.value = saved; state.diet = saved; }
+  }
+  function onDietChange() {
+    state.diet = document.getElementById('diet-select').value;
+    localStorage.setItem('pantry-diet', state.diet);
+  }
+
+  loadConfig(); loadDiets(); loadPantry();
+
+  // ---------- TAB 1: Scan ----------
+  let chosenImageBase64 = null;
+  function onFileChosen() {
+    const file = document.getElementById('scan-file').files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      chosenImageBase64 = e.target.result;
+      const preview = document.getElementById('scan-preview');
+      preview.src = chosenImageBase64;
+      preview.style.display = 'block';
+      document.getElementById('scan-btn').disabled = false;
+    };
+    reader.readAsDataURL(file);
+  }
+
+  async function scanPhoto() {
+    if (!chosenImageBase64) return;
+    const btn = document.getElementById('scan-btn');
+    const status = document.getElementById('scan-status');
+    btn.disabled = true; btn.textContent = 'Running 3 verification passes…';
+    status.style.display = 'none';
+    try {
+      const res = await fetch('/api/pantry/scan', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ imageBase64: chosenImageBase64 }) });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Scan failed');
+      renderScanResults(data);
+      showStatus(status, 'success', `${data.added.length} item(s) verified & added. ${data.needsReview.length} item(s) need your review.`);
+    } catch (e) {
+      showStatus(status, 'error', e.message);
+    }
+    btn.disabled = false; btn.textContent = 'Scan Photo (Triple-Verify) →';
+  }
+
+  function renderScanResults(data) {
+    document.getElementById('scan-results').style.display = 'block';
+    const added = document.getElementById('scan-added');
+    const review = document.getElementById('scan-review');
+    added.innerHTML = '';
+    review.innerHTML = '';
+
+    if (!data.added.length) added.innerHTML = '<p class="empty">Nothing cleared the 2-of-3 vote this pass.</p>';
+    data.added.forEach(item => {
+      const row = document.createElement('div');
+      row.style.cssText = 'display:flex;justify-content:space-between;padding:6px 0;';
+      row.innerHTML = `<span style="text-transform:capitalize;">${escapeHtml(item.name)} — ${item.quantity} ${escapeHtml(item.unit)}</span><span class="pill verified">${item.confidence}</span>`;
+      added.appendChild(row);
+    });
+
+    if (!data.needsReview.length) review.innerHTML = '<p class="empty">Nothing low-confidence this pass.</p>';
+    data.needsReview.forEach(item => {
+      const row = document.createElement('div');
+      row.style.cssText = 'display:flex;justify-content:space-between;align-items:center;padding:6px 0;gap:10px;';
+      const label = document.createElement('span');
+      label.style.textTransform = 'capitalize';
+      label.textContent = `${item.name} — ${item.quantity} ${item.unit}`;
+      const right = document.createElement('div');
+      right.style.cssText = 'display:flex;align-items:center;gap:8px;';
+      const pill = document.createElement('span');
+      pill.className = 'pill review'; pill.textContent = item.confidence;
+      const addBtn = document.createElement('button');
+      addBtn.className = 'small secondary'; addBtn.textContent = 'Add Anyway';
+      addBtn.onclick = async () => {
+        await fetch('/api/pantry/items', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ name: item.name, quantity: item.quantity, unit: item.unit, category: item.category }) });
+        row.remove();
+      };
+      right.appendChild(pill); right.appendChild(addBtn);
+      row.appendChild(label); row.appendChild(right);
+      review.appendChild(row);
+    });
+  }
+
+  async function addManualItem() {
+    const name = document.getElementById('manual-name').value.trim();
+    const quantity = document.getElementById('manual-qty').value || 1;
+    const unit = document.getElementById('manual-unit').value.trim() || 'each';
+    if (!name) return;
+    await fetch('/api/pantry/items', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ name, quantity, unit }) });
+    document.getElementById('manual-name').value = '';
+    document.getElementById('manual-qty').value = '1';
+    document.getElementById('manual-unit').value = '';
+    loadPantry();
+    const status = document.getElementById('scan-status');
+    showStatus(status, 'success', `Added "${name}" to your pantry.`);
+  }
+
+  // ---------- TAB 2: My Pantry ----------
+  async function loadPantry() {
+    const res = await fetch('/api/pantry/items');
+    const items = await res.json();
+    const container = document.getElementById('pantry-list');
+    if (!items.length) { container.innerHTML = '<p class="empty">Nothing in your pantry yet. Scan a photo or add an item.</p>'; return; }
+    const table = document.createElement('table');
+    const thead = document.createElement('thead');
+    const hr = document.createElement('tr');
+    ['Item','Qty','Unit','Source',''].forEach(t => { const th=document.createElement('th'); th.textContent=t; hr.appendChild(th); });
+    thead.appendChild(hr); table.appendChild(thead);
+    const tbody = document.createElement('tbody');
+    items.forEach(item => {
+      const tr = document.createElement('tr');
+      const tdName = document.createElement('td'); tdName.textContent = item.name; tdName.style.textTransform='capitalize';
+      const tdQty = document.createElement('td'); tdQty.textContent = item.quantity;
+      const tdUnit = document.createElement('td'); tdUnit.textContent = item.unit;
+      const tdSrc = document.createElement('td');
+      const pill = document.createElement('span');
+      pill.className = 'pill ' + (item.source === 'photo-scan' ? (item.confidence === '3/3' ? 'verified' : 'review') : 'manual');
+      pill.textContent = item.source === 'photo-scan' ? `scan ${item.confidence}` : 'manual';
+      tdSrc.appendChild(pill);
+      const tdDel = document.createElement('td');
+      const delBtn = document.createElement('button');
+      delBtn.className = 'danger'; delBtn.textContent = 'Remove';
+      delBtn.onclick = async () => { await fetch('/api/pantry/items/'+item.id, { method: 'DELETE' }); loadPantry(); };
+      tdDel.appendChild(delBtn);
+      [tdName, tdQty, tdUnit, tdSrc, tdDel].forEach(td => tr.appendChild(td));
+      tbody.appendChild(tr);
+    });
+    table.appendChild(tbody);
+    container.innerHTML = '';
+    container.appendChild(table);
+  }
+
+  // ---------- TAB 3: Recipes ----------
+  async function searchRecipes() {
+    const status = document.getElementById('recipes-status');
+    const grid = document.getElementById('recipe-grid');
+    grid.innerHTML = '';
+    try {
+      const res = await fetch('/api/pantry/recipes/search', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ diet: state.diet }) });
+      const data = await res.json();
+      if (!data.recipes.length) { showStatus(status, 'info', 'No recipes match that diet in the demo dataset — try "No preference".'); return; }
+      showStatus(status, 'success', `${data.count} recipe(s) found, sorted by rating.`);
+      data.recipes.forEach(r => {
+        const card = document.createElement('div');
+        card.className = 'recipe-card';
+        card.innerHTML = `
+          <div class="recipe-title">${r.emoji} ${escapeHtml(r.title)}</div>
+          <div class="recipe-meta"><span class="stars">${'★'.repeat(Math.round(r.rating))}${'☆'.repeat(5-Math.round(r.rating))}</span> ${r.rating.toFixed(1)} (${r.reviewCount}) · ${r.cookTimeMinutes} min · ${escapeHtml(r.cuisine)}</div>
+          <div style="font-size:0.8rem; color:#4caf50; margin-bottom:6px;">${r.haveCount}/${r.totalIngredients} ingredients on hand</div>
+          <div>${r.dietTags.map(t => `<span class="tag">${escapeHtml(t)}</span>`).join('')}</div>
+        `;
+        card.onclick = () => selectRecipe(r.id, card);
+        grid.appendChild(card);
+      });
+    } catch (e) { showStatus(status, 'error', 'Server error while searching recipes.'); }
+  }
+
+  async function selectRecipe(recipeId, cardEl) {
+    document.querySelectorAll('.recipe-card').forEach(c => c.classList.remove('selected'));
+    if (cardEl) cardEl.classList.add('selected');
+    const res = await fetch('/api/pantry/shopping-list', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ recipeId }) });
+    const data = await res.json();
+    state.selectedRecipe = data.recipe;
+    state.haveItems = data.haveItems;
+    state.missingItems = data.missingItems.map(m => ({ ...m, included: true }));
+    renderShoppingList();
+    switchTab('shopping');
+  }
+
+  // ---------- TAB 4: Shopping List ----------
+  function renderShoppingList() {
+    if (!state.selectedRecipe) return;
+    document.getElementById('shopping-subtitle').textContent = `For "${state.selectedRecipe.title}" — AI-diffed against your pantry.`;
+    document.getElementById('shopping-content').style.display = 'block';
+
+    const haveEl = document.getElementById('have-list');
+    haveEl.innerHTML = '';
+    if (!state.haveItems.length) haveEl.innerHTML = '<p class="empty">Nothing already on hand for this recipe.</p>';
+    state.haveItems.forEach(item => {
+      const row = document.createElement('div');
+      row.className = 'diff-item';
+      row.innerHTML = `<div class="check-circle have">✓</div><div style="flex:1;"><div class="diff-name">${escapeHtml(item.name)}</div><div class="diff-note">${escapeHtml(item.aiNote)}</div></div>`;
+      haveEl.appendChild(row);
+    });
+
+    renderMissingList();
+    document.getElementById('price-compare-section').style.display = state.missingItems.length ? 'block' : 'none';
+  }
+
+  function renderMissingList() {
+    const missingEl = document.getElementById('missing-list');
+    missingEl.innerHTML = '';
+    if (!state.missingItems.length) { missingEl.innerHTML = '<p class="empty">Nothing missing — you have everything!</p>'; return; }
+    state.missingItems.forEach((item, idx) => {
+      const row = document.createElement('div');
+      row.className = 'diff-item';
+      const checkbox = document.createElement('input');
+      checkbox.type = 'checkbox'; checkbox.checked = item.included; checkbox.style.width = 'auto';
+      checkbox.onchange = () => { state.missingItems[idx].included = checkbox.checked; };
+      const info = document.createElement('div');
+      info.style.flex = '1';
+      info.innerHTML = `<div class="diff-name">${escapeHtml(item.name)} <span style="font-weight:400;color:#888;">(${item.quantity} ${escapeHtml(item.unit)})</span></div><div class="diff-note">${escapeHtml(item.aiNote)}</div>`;
+      const removeBtn = document.createElement('button');
+      removeBtn.className = 'danger'; removeBtn.textContent = 'Remove';
+      removeBtn.onclick = () => { state.missingItems.splice(idx,1); renderMissingList(); };
+      row.appendChild(checkbox); row.appendChild(info); row.appendChild(removeBtn);
+      missingEl.appendChild(row);
+    });
+  }
+
+  function addCustomShoppingItem() {
+    const input = document.getElementById('custom-item-name');
+    const name = input.value.trim();
+    if (!name) return;
+    state.missingItems.push({ name, quantity: 1, unit: 'each', aiNote: 'Added manually — not part of the recipe diff.', included: true });
+    input.value = '';
+    renderMissingList();
+  }
+
+  // ---------- TAB 5: Stores & Prices ----------
+  function useMyLocation() {
+    const status = document.getElementById('stores-status');
+    if (!navigator.geolocation) { showStatus(status, 'error', 'Geolocation not supported — enter coordinates manually below.'); return; }
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        document.getElementById('manual-lat').value = pos.coords.latitude.toFixed(5);
+        document.getElementById('manual-lng').value = pos.coords.longitude.toFixed(5);
+        showStatus(status, 'success', 'Location captured.');
+      },
+      () => showStatus(status, 'error', 'Location permission denied — enter coordinates manually below.')
+    );
+  }
+
+  async function findStores() {
+    const status = document.getElementById('stores-status');
+    const lat = parseFloat(document.getElementById('manual-lat').value);
+    const lng = parseFloat(document.getElementById('manual-lng').value);
+    const radiusMiles = parseInt(document.getElementById('radius-slider').value, 10);
+    if (isNaN(lat) || isNaN(lng)) { showStatus(status, 'error', 'Set your location first (button above or manual coordinates).'); return; }
+    try {
+      const res = await fetch('/api/pantry/stores/nearby', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ lat, lng, radiusMiles }) });
+      const data = await res.json();
+      state.nearbyStores = data.stores;
+      state.selectedStores = data.stores.map(s => s.id);
+      renderStores();
+      showStatus(status, 'success', `${data.stores.length} store(s) within ${data.radiusMiles} mi.`);
+    } catch (e) { showStatus(status, 'error', 'Server error while finding stores.'); }
+  }
+
+  function renderStores() {
+    const container = document.getElementById('stores-list');
+    container.innerHTML = '';
+    if (!state.nearbyStores.length) { container.innerHTML = '<p class="empty">No stores in range — try a larger radius.</p>'; return; }
+    state.nearbyStores.forEach(store => {
+      const row = document.createElement('div');
+      row.className = 'store-row';
+      const left = document.createElement('label');
+      left.style.cssText = 'display:flex;align-items:center;gap:10px;cursor:pointer;';
+      const cb = document.createElement('input');
+      cb.type = 'checkbox'; cb.checked = true; cb.style.width = 'auto';
+      cb.onchange = () => {
+        if (cb.checked) state.selectedStores.push(store.id);
+        else state.selectedStores = state.selectedStores.filter(id => id !== store.id);
+      };
+      const label = document.createElement('span');
+      label.textContent = `${store.name}`;
+      left.appendChild(cb); left.appendChild(label);
+      const dist = document.createElement('span');
+      dist.style.color = '#888'; dist.style.fontSize = '0.82rem';
+      dist.textContent = `${store.distanceMiles} mi away`;
+      row.appendChild(left); row.appendChild(dist);
+      container.appendChild(row);
+    });
+  }
+
+  async function comparePrices() {
+    const missingNames = state.missingItems.filter(i => i.included).map(i => i.name);
+    if (!missingNames.length) { showStatus(document.getElementById('stores-status'), 'error', 'No missing items selected — check the Shopping List tab.'); return; }
+    const stores = state.nearbyStores.filter(s => state.selectedStores.includes(s.id));
+    if (!stores.length) { showStatus(document.getElementById('stores-status'), 'error', 'No stores selected — find nearby stores first.'); return; }
+
+    const res = await fetch('/api/pantry/stores/price-compare', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ items: missingNames, stores }) });
+    const data = await res.json();
+    renderPriceResults(data);
+  }
+
+  function renderPriceResults(data) {
+    const container = document.getElementById('price-results');
+    container.innerHTML = '';
+
+    const rec = document.createElement('div');
+    rec.className = 'card best-store';
+    rec.innerHTML = `<div style="font-weight:700; margin-bottom:6px;">🏆 AI Recommendation: ${escapeHtml(data.recommendation.store.name)} — $${data.recommendation.total.toFixed(2)} total</div><div class="diff-note">${escapeHtml(data.recommendation.explanation)}</div>`;
+    container.appendChild(rec);
+
+    const totalsCard = document.createElement('div');
+    totalsCard.className = 'card';
+    totalsCard.innerHTML = '<h2 style="font-size:0.9rem; margin-bottom:10px;">Total Cost Per Store (Buy Everything at One Store)</h2>';
+    data.storeTotals.forEach(row => {
+      const r = document.createElement('div');
+      r.className = 'store-row';
+      r.innerHTML = `<span>${escapeHtml(row.store.name)} <span style="color:#666;font-size:0.78rem;">(${row.store.distanceMiles} mi)</span></span><span style="font-weight:700;">$${row.total.toFixed(2)}</span>`;
+      totalsCard.appendChild(r);
+    });
+    container.appendChild(totalsCard);
+
+    const perItemCard = document.createElement('div');
+    perItemCard.className = 'card';
+    perItemCard.innerHTML = '<h2 style="font-size:0.9rem; margin-bottom:10px;">Cheapest Store Per Item</h2>';
+    data.perItemCheapest.forEach(item => {
+      const r = document.createElement('div');
+      r.className = 'store-row';
+      r.innerHTML = `<span style="text-transform:capitalize;">${escapeHtml(item.name)}</span><span>$${item.price.toFixed(2)} at ${escapeHtml(item.store)}</span>`;
+      perItemCard.appendChild(r);
+    });
+    container.appendChild(perItemCard);
+  }
+
+  // ---------- helpers ----------
+  function showStatus(el, type, msg) { el.className = 'status ' + type; el.textContent = msg; }
+  function escapeHtml(str) {
+    const div = document.createElement('div');
+    div.textContent = String(str);
+    return div.innerHTML;
+  }
+</script>
+</body>
+</html>

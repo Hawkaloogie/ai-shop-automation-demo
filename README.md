@@ -2,8 +2,15 @@
 
 [![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/Hawkaloogie/ai-shop-automation-demo)
 
-A self-contained demo of three AI-driven customer touchpoints for a small
-auto repair shop:
+A self-contained demo of AI-driven automation workflows, built as sales/
+portfolio demos. It ships two independent apps sharing one Express server:
+
+- **Auto Shop AI Suite** (`/index.html`) — three customer-touchpoint demos
+  for a small auto repair shop.
+- **PantryChef AI** (`/pantry.html`) — a photo-based pantry inventory,
+  recipe, and grocery shopping assistant. See [below](#pantrychef-ai-demo).
+
+## Auto Shop AI Suite
 
 1. **Automated review requests** — sends a personalized SMS asking a
    customer for a Google review right after service.
@@ -61,19 +68,71 @@ All shop identity is driven by environment variables (see `.env.example`):
 | `TWILIO_ACCOUNT_SID` / `TWILIO_AUTH_TOKEN` / `TWILIO_PHONE_NUMBER` | Real Twilio creds (optional) | unset |
 | `SIMULATE_SMS` | Force `true`/`false`; auto-detected if unset | auto |
 
-## API endpoints
+## API endpoints — Auto Shop AI Suite
 
 - `POST /api/send-review` — `{ customerName, phone }` → `{ success, sid, preview, simulated }`
 - `POST /api/send-reminder` — `{ customerName, phone, date, time, service }` → `{ success, sid, preview, simulated }`
 - `POST /api/lead` — `{ name, phone, carMake, issue, timestamp }` → logs an after-hours lead
 - `GET /api/leads` — returns all captured leads (in-memory, resets on restart)
-- `GET /api/config` — `{ shopName, simulateSms }`, used by the frontend to label the UI correctly
+- `GET /api/config` — `{ shopName, simulateSms, pantryVisionSimulated }`, used by the frontend to label the UI correctly
 
 ## Notes
 
-- Leads are stored in-memory only (`leads` array in `server.js`) — restarting
-  the server clears them. Fine for a demo; swap in a real datastore for
-  production use.
+- Leads and pantry items are stored in-memory only — restarting the server
+  clears them. Fine for a demo; swap in a real datastore for production use.
 - This is a sales/portfolio demo, not a production integration. Shop name
   and phone number default to generic placeholders — replace via `.env` for
   a specific client pitch.
+
+---
+
+## PantryChef AI demo
+
+Open `http://localhost:3000/pantry.html`. A five-step workflow:
+
+1. **Scan Pantry** — upload a fridge/pantry photo. The server runs three
+   independent "vision passes" over it and only keeps an item once at least
+   2 of 3 passes agree it's present (the triple-verification step). Items
+   that only 1 pass detected are shown separately for manual "Add Anyway"
+   confirmation. Items can also be added by hand.
+2. **My Pantry** — the running inventory, removable per item and tagged with
+   its source (photo scan + confidence, or manual). Adding the same item
+   again (by another scan or manually) merges into the existing entry
+   instead of creating a duplicate.
+3. **Find Recipes** — searches a recipe set filtered by the hard-coded
+   dietary preference selected at the top of the page (vegetarian, vegan,
+   gluten-free, dairy-free, keto, low-carb, paleo, or none), sorted by
+   rating (highest first). Each card shows how many of its ingredients are
+   already in your pantry.
+4. **Shopping List** — selecting a recipe diffs its ingredients against the
+   pantry. Each line is labeled "already have" or "missing," with a plain-
+   English note explaining the difference (e.g. *"You have 2 eggs, recipe
+   needs 3 — add 1 more"*). Missing items can be deselected, and custom
+   items can be added.
+5. **Nearby Stores & Prices** — set a search radius (max 10 miles) and share
+   your location (or enter coordinates manually), then find nearby stores.
+   An optional "Compare Prices" button prices every missing item at every
+   selected store, totals the full list per store, and recommends the
+   cheapest overall option — plus which store has the single cheapest price
+   per item — while leaving the final choice to you.
+
+### Simulated vs. live vision
+
+Like the SMS demo above, PantryChef AI runs fully simulated by default — the
+three "vision passes" sample from a pool of common pantry items instead of
+calling a real model, so the whole workflow works standalone. Set
+`OPENAI_API_KEY` in `.env` to switch the photo scanner to real triple-pass
+calls against OpenAI's vision model (`gpt-4o-mini`); if a live call fails,
+that pass silently falls back to simulation so the demo never breaks.
+Recipes, store locations, and prices are always generated from an offline
+mock dataset (no recipe/places/pricing API keys required).
+
+## API endpoints — PantryChef AI
+
+- `GET /api/pantry/diets` — the hard-coded dietary preference options
+- `GET /api/pantry/items` / `POST /api/pantry/items` / `PUT /api/pantry/items/:id` / `DELETE /api/pantry/items/:id` — pantry CRUD
+- `POST /api/pantry/scan` — `{ imageBase64 }` → `{ added, needsReview, simulated }`
+- `POST /api/pantry/recipes/search` — `{ diet }` → recipes sorted by rating
+- `POST /api/pantry/shopping-list` — `{ recipeId }` → `{ haveItems, missingItems }` with AI diff notes
+- `POST /api/pantry/stores/nearby` — `{ lat, lng, radiusMiles }` (radius capped at 10) → nearby mock stores
+- `POST /api/pantry/stores/price-compare` — `{ items, stores }` → per-store totals, per-item cheapest store, and a cheapest-overall recommendation
