@@ -3,6 +3,9 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#1a1a1a">
+<link rel="manifest" href="/manifest.json">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
 <title>PantryChef AI</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -133,7 +136,16 @@
 
   <div class="form-group">
     <label>Photo</label>
-    <input type="file" id="scan-file" accept="image/*" capture="environment" onchange="onFileChosen()" />
+    <!-- Two separate inputs: `capture` forces the camera on Android/iOS, so
+         gallery access needs its own capture-less input. Both feed the same
+         handler. -->
+    <div class="row">
+      <button type="button" class="secondary" onclick="document.getElementById('scan-camera').click()">📷 Take Photo (camera)</button>
+      <button type="button" class="secondary" onclick="document.getElementById('scan-file').click()">🖼️ Choose from Gallery / Files</button>
+    </div>
+    <input type="file" id="scan-camera" accept="image/*" capture="environment" onchange="onFileChosen(this)" style="display:none;" />
+    <input type="file" id="scan-file" accept="image/*" onchange="onFileChosen(this)" style="display:none;" />
+    <div class="helper">On Android, "Take Photo" opens the camera directly; "Choose from Gallery" opens your photos/files. Your browser will ask for permission the first time.</div>
   </div>
   <img id="scan-preview" style="display:none; max-width:100%; max-height:260px; border-radius:10px; margin-bottom:14px;" />
   <button class="full" id="scan-btn" onclick="scanPhoto()" disabled>Scan Photo (Triple-Verify) →</button>
@@ -280,8 +292,8 @@
 
   // ---------- TAB 1: Scan ----------
   let chosenImageBase64 = null;
-  function onFileChosen() {
-    const file = document.getElementById('scan-file').files[0];
+  function onFileChosen(inputEl) {
+    const file = inputEl.files[0];
     if (!file) return;
     const reader = new FileReader();
     reader.onload = (e) => {

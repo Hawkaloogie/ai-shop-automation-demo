@@ -90,11 +90,15 @@ All shop identity is driven by environment variables (see `.env.example`):
 
 Open `http://localhost:3000/pantry.html`. A five-step workflow:
 
-1. **Scan Pantry** — upload a fridge/pantry photo. The server runs three
-   independent "vision passes" over it and only keeps an item once at least
-   2 of 3 passes agree it's present (the triple-verification step). Items
-   that only 1 pass detected are shown separately for manual "Add Anyway"
-   confirmation. Items can also be added by hand.
+1. **Scan Pantry** — take a photo or pick one from your gallery. On mobile
+   (tested target: Android Chrome) "Take Photo" opens the camera directly
+   and "Choose from Gallery / Files" opens photo storage; the browser asks
+   for camera/storage permission the first time, no native app needed. The
+   server runs three independent "vision passes" over the photo and only
+   keeps an item once at least 2 of 3 passes agree it's present (the
+   triple-verification step). Items that only 1 pass detected are shown
+   separately for manual "Add Anyway" confirmation. Items can also be added
+   by hand.
 2. **My Pantry** — the running inventory, removable per item and tagged with
    its source (photo scan + confidence, or manual). Adding the same item
    again (by another scan or manually) merges into the existing entry
@@ -111,10 +115,21 @@ Open `http://localhost:3000/pantry.html`. A five-step workflow:
    items can be added.
 5. **Nearby Stores & Prices** — set a search radius (max 10 miles) and share
    your location (or enter coordinates manually), then find nearby stores.
+   Note: browser geolocation requires HTTPS (or `localhost`) — deploys like
+   Render serve HTTPS automatically, so this works on your phone there.
    An optional "Compare Prices" button prices every missing item at every
    selected store, totals the full list per store, and recommends the
    cheapest overall option — plus which store has the single cheapest price
    per item — while leaving the final choice to you.
+
+### Install on your phone (Android)
+
+PantryChef ships a web app manifest, so from Android Chrome you can use
+**⋮ → Add to Home screen** to install it like an app (own icon, fullscreen,
+no browser chrome). Camera and photo access work through the standard
+Android permission prompts — no Play Store build required. (iOS Safari
+supports the same via Share → Add to Home Screen, but Android is the
+primary target here.)
 
 ### Simulated vs. live vision
 

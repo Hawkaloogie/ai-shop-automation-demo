@@ -1,0 +1,17 @@
+{
+  "name": "PantryChef AI",
+  "short_name": "PantryChef",
+  "description": "Photo-based pantry inventory, recipes, and cheapest-store shopping lists",
+  "start_url": "/pantry.html",
+  "display": "standalone",
+  "background_color": "#0f0f0f",
+  "theme_color": "#1a1a1a",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
